@@ -168,8 +168,12 @@ async function ask() {
     else { content.push({ type:"text", text:`Attached file "${pending.name}":\n\n${pending.text}` }); add("📄 " + esc(pending.name), "file-chip"); }
   }
   const prompt = text || "What is this? Give full details.";
-  content.push({ type:"text", text: prompt });
-  add(esc(prompt), "user-msg");
+const rule = text
+  ? "Reply in the same language and script as the user's message."
+  : "Reply in the language with code " + navigator.language + ".";
+content.push({ type:"text", text: rule });
+content.push({ type:"text", text: prompt });
+add(esc(text || "📷"), "user-msg");
   q.value = ""; setPending(null);
 
   history.push({ role:"user", content });
