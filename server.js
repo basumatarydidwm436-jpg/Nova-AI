@@ -61,7 +61,33 @@ function send(res, code, body, type = "application/json") {
   res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer((req, res) => {  // Install ke liye manifest aur icon
+  if (req.method === "GET" && req.url === "/manifest.json") {
+    const icons = [192, 512].map((s) => ({ src: "/icon-" + s + ".png", sizes: s + "x" + s, type: "image/png" }));
+    return send(res, 200, { name: "Nova AI", short_name: "Nova AI", start_url: "/", display: "standalone", background_color: "#ffffff", theme_color: "#ffffff", icons }, "application/manifest+json");
+  }
+  if (req.method === "GET" && (req.url === "/icon-192.png" || req.url === "/icon-512.png")) {
+    return send(res, 200, makeIcon(req.url === "/icon-512.png" ? 512 : 192), "image/png");
+  }
+  function makeIcon(s) { // neela square, safed N
+    const px = Buffer.alloc((s * 3 + 1) * s);
+    for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
+      const u = x / s, v = y / s;
+      const n = v > 0.28 && v < 0.72 && ((u > 0.3 && u < 0.4) || (u > 0.6 && u < 0.7) || (u >= 0.4 && u <= 0.6 && Math.abs(u - 0.35 - (v - 0.28) * 0.68) < 0.06));
+      px.set(n ? [255, 255, 255] : [18, 63, 115], y * (s * 3 + 1) + 1 + x * 3);
+    }
+    const chunk = (type, data) => {
+      const body = Buffer.concat([Buffer.from(type), data]);
+      let c = ~0;
+      for (const b of body) { c ^= b; for (let i = 0; i < 8; i++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); }
+      const len = Buffer.alloc(4), crc = Buffer.alloc(4);
+      len.writeUInt32BE(data.length); crc.writeUInt32BE(~c >>> 0);
+      return Buffer.concat([len, body, crc]);
+    };
+    const head = Buffer.alloc(13);
+    head.writeUInt32BE(s, 0); head.writeUInt32BE(s, 4); head[8] = 8; head[9] = 2;
+    return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", require("zlib").deflateSync(px)), chunk("IEND", Buffer.alloc(0))]);
+  }
   if (req.method === "GET" && (req.url === "/" || req.url === "/index.html")) {
     return send(res, 200, fs.readFileSync(path.join(__dirname, "index.html")), "text/html; charset=utf-8");
   }
