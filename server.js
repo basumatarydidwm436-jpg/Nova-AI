@@ -1,12 +1,13 @@
 // Nova AI server. No npm install needed (Node 18+).
-// Needs one environment variable: ANTHROPIC_API_KEY
+// Needs one environment variable: GEMINI_API_KEY (from Google AI Studio)
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
 const PORT = process.env.PORT || 3000;
-const API_KEY = process.env.ANTHROPIC_API_KEY;
-const MODEL = process.env.MODEL || "claude-sonnet-5-5";
+const API_KEY = process.env.GEMINI_API_KEY;
+// If the first model hits its free limit or fails, the next one is tried.
+const MODELS = [process.env.GEMINI_MODEL || "gemini-3.8-flash", "gemini-3.5-flash-lite"];
 const LIMIT_PER_HOUR = Number(process.env.LIMIT_PER_HOUR || 20); // requests per person per hour
 const MAX_BODY = 8e6; // ~8 MB (photos are shrunk in the browser first)
 
@@ -28,6 +29,33 @@ function allowed(ip) {
 }
 setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (!v.some((t) => now - t < 3600e3)) hits.delete(k); }, 600e3).unref();
 
+// index.html sends Claude-style messages; convert them to Gemini's format.
+function toGemini(messages) {
+  return messages.map((m) => ({
+    role: m.role === "assistant" ? "model" : "user",
+    parts: (typeof m.content === "string" ? [{ type: "text", text: m.content }] : m.content).map((b) =>
+      b.type === "image"
+        ? { inlineData: { mimeType: b.source.media_type, data: b.source.data } }
+        : { text: b.text }),
+  }));
+}
+
+async function askGemini(contents) {
+  for (const model of MODELS) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": API_KEY },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents, generationConfig: { maxOutputTokens: 8192 } }),
+    });
+    const data = await r.json();
+    if (!r.ok) { console.error(model, r.status, data.error && data.error.message); continue; }
+    const text = (data.candidates?.[0]?.content?.parts || []).filter((p) => p.text && !p.thought).map((p) => p.text).join("");
+    if (text) return text;
+    console.error(model, "empty reply", data.candidates?.[0]?.finishReason || data.promptFeedback?.blockReason);
+  }
+  return null;
+}
+
 function send(res, code, body, type = "application/json") {
   res.writeHead(code, { "Content-Type": type });
   res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body));
@@ -40,7 +68,7 @@ const server = http.createServer((req, res) => {
   if (req.method === "GET" && req.url === "/health") return send(res, 200, { ok: true });
 
   if (req.method === "POST" && req.url === "/api/ask") {
-    if (!API_KEY) return send(res, 500, { error: "Server has no ANTHROPIC_API_KEY set." });
+    if (!API_KEY) return send(res, 500, { error: "Server has no GEMINI_API_KEY set." });
     const ip = (req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
     if (!allowed(ip)) return send(res, 429, { error: "Limit reached for this hour. Please try again later." });
 
@@ -51,16 +79,11 @@ const server = http.createServer((req, res) => {
       try {
         const { messages } = JSON.parse(raw);
         if (!Array.isArray(messages) || messages.length === 0 || messages.length > 20) return send(res, 400, { error: "Bad request." });
-        const r = await fetch("https://api.anthropic.com/v1/messages", {
-          method: "POST",
-          headers: { "content-type": "application/json", "x-api-key": API_KEY, "anthropic-version": "2023-06-01" },
-          body: JSON.stringify({ model: MODEL, max_tokens: 1024, system: SYSTEM, messages }),
-        });
-        const data = await r.json();
-        if (!r.ok) return send(res, 502, { error: "The AI is busy right now. Please try again." });
-        const text = (data.content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n");
+        const text = await askGemini(toGemini(messages));
+        if (!text) return send(res, 502, { error: "The AI is busy right now. Please try again." });
         send(res, 200, { text });
       } catch (e) {
+        console.error(e);
         send(res, 500, { error: "Something went wrong. Please try again." });
       }
     });
