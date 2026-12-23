@@ -65,7 +65,7 @@
     <button data-act="files">📄 Files</button>
   </div>
   <button class="round" id="plus" aria-label="Add">+</button>
-  <input id="q" placeholder="Ask about your photo or question" autocomplete="off">
+  <input <textarea id="q" rows="1" placeholder="Ask about your photo or question" autocomplete="off" enterkeyhint="send" style="resize:none;font-family:inherit;line-height:22px;padding:11px 18px"></textarea>
   <button class="round" id="send" aria-label="Send">↑</button>
 </div>
 
@@ -190,7 +190,7 @@ async function ask() {
 }
 function placeholder() { q.placeholder = "Ask a follow-up"; }
 send.onclick = ask;
-q.addEventListener("keydown", (e) => { if (e.key === "Enter") ask(); });
+q.addEventListener("keydown", (e) => { if (e.key === "Enter") ask(); });q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); ask(); } });
 </script>
 </body>
 </html>
