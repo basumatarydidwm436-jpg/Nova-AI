@@ -23,7 +23,8 @@ document.body.insertAdjacentHTML("beforeend", `
   #login .or { margin:0; }
   #login .foot { margin:auto 0 0; padding-top:24px; }
 </style>
-<form id="login">
+<div id="wait" style="position:fixed;inset:0;z-index:21;display:flex;align-items:center;justify-content:center;background:#fff;color:#667085">Loading...</div>
+<form id="login" style="display:none">
   <h2 id="title">Welcome back</h2>
   <p>Sign in to continue</p>
   <input id="email" type="email" placeholder="Email address" autocomplete="email" required>
@@ -153,6 +154,7 @@ $("logout").onclick = () => signOut(auth).then(() => location.reload());
 $("up").onclick(); // Sign up screen pehle
 
 onAuthStateChanged(auth, (user) => {
+  $("wait")?.remove();
   $("login").style.display = user ? "none" : "flex";
   key = user ? "nova-chats-" + user.uid : null;
   try { chats = JSON.parse(localStorage.getItem(key)) || []; } catch { chats = []; }
