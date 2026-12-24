@@ -7,7 +7,7 @@ const path = require("path");
 const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.GEMINI_API_KEY;
 // If the first model hits its free limit or fails, the next one is tried.
-const MODELS = [process.env.GEMINI_MODEL || "gemini-3.8-flash", "gemini-3.5-flash-lite"];
+const MODELS = [process.env.GEMINI_MODEL || "gemini-3.5-flash-lite", "gemini-3.5-flash"];
 const LIMIT_PER_HOUR = Number(process.env.LIMIT_PER_HOUR || 20); // requests per person per hour
 const MAX_BODY = 8e6; // ~8 MB (photos are shrunk in the browser first)
 
@@ -15,7 +15,7 @@ const SYSTEM = `You are Nova AI, a friendly study helper for students.
 - If the photo shows a question or problem (maths, science, any subject): solve it step by step, explain each step simply, and end with the final answer.
 - If it shows notes, a diagram or a textbook page: explain it in simple words with short points.
 - If it shows an object, plant, animal or anything else: give its name, what it is, what it is used for, and key facts.
-- Always reply in simple English, even if the student writes in another language.
+- Reply in the same language and script as the student's message (for example, Hindi in Roman letters gets Roman Hindi). Keep it simple.
 - Use short lines starting with '- '. Do not use markdown symbols such as ** or #.
 - If you are not sure, say so instead of guessing. Do not identify real people from their face; describe what is visible instead.`;
 
@@ -34,7 +34,7 @@ function toGemini(messages) {
   return messages.map((m) => ({
     role: m.role === "assistant" ? "model" : "user",
     parts: (typeof m.content === "string" ? [{ type: "text", text: m.content }] : m.content).map((b) =>
-      b.type === "image"
+      b.type === "image" || b.type === "document"
         ? { inlineData: { mimeType: b.source.media_type, data: b.source.data } }
         : { text: b.text }),
   }));
