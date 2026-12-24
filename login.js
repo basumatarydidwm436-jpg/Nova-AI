@@ -23,7 +23,20 @@ document.body.insertAdjacentHTML("beforeend", `
   #login .or { margin:0; }
   #login .foot { margin:auto 0 0; padding-top:24px; }
 </style>
-<div id="wait" style="position:fixed;inset:0;z-index:21;display:flex;align-items:center;justify-content:center;background:#fff;color:#667085">Loading...</div>
+<style>
+  #wait { position:fixed; inset:0; z-index:21; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:linear-gradient(#fff 60%, #dfeaff); }
+  #wait img { width:88px; height:88px; border-radius:22px; box-shadow:0 10px 28px #0956e82e; }
+  #wait b { color:#111b44; font-size:26px; }
+  #wait span { color:#667085; font-size:14px; }
+  #wait i { width:30px; height:30px; margin-top:18px; border-radius:50%; border:3px solid #0956e826; border-top-color:#0956e8; animation:spin .8s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+</style>
+<div id="wait" role="status" aria-label="Loading">
+  <img src="/Main.png" alt="">
+  <b>Nova AI</b>
+  <span>Your study helper</span>
+  <i></i>
+</div>
 <form id="login" style="display:none">
   <h2 id="title">Welcome back</h2>
   <p>Sign in to continue</p>
