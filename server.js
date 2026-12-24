@@ -61,18 +61,18 @@ function send(res, code, body, type = "application/json") {
   res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 
-const server = http.createServer((req, res) => {  // Install ke liye manifest aur icon
+const server = http.createServer((req, res) => {
+  // Install ke liye manifest aur icon
   if (req.method === "GET" && req.url === "/manifest.json") {
     const icons = [{ src: "/Main.png", sizes: "1024x1024", type: "image/png" }];
     return send(res, 200, { name: "Nova AI", short_name: "Nova AI", start_url: "/", display: "standalone", background_color: "#0b1020", theme_color: "#0b1020", icons }, "application/manifest+json");
   }
   if (req.method === "GET" && req.url === "/Main.png") {
     return send(res, 200, fs.readFileSync(path.join(__dirname, "Main.png")), "image/png");
-  }  }
+  }
   if (req.method === "GET" && req.url === "/login.js") {
     return send(res, 200, fs.readFileSync(path.join(__dirname, "login.js")), "text/javascript; charset=utf-8");
   }
-  if (req.method === "GET" && (req.url === "/" || req.url === "/index.html")) {
   if (req.method === "GET" && (req.url === "/" || req.url === "/index.html")) {
     return send(res, 200, fs.readFileSync(path.join(__dirname, "index.html")), "text/html; charset=utf-8");
   }
