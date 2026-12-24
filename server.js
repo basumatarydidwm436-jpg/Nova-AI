@@ -68,7 +68,11 @@ const server = http.createServer((req, res) => {  // Install ke liye manifest au
   }
   if (req.method === "GET" && req.url === "/Main.png") {
     return send(res, 200, fs.readFileSync(path.join(__dirname, "Main.png")), "image/png");
+  }  }
+  if (req.method === "GET" && req.url === "/login.js") {
+    return send(res, 200, fs.readFileSync(path.join(__dirname, "login.js")), "text/javascript; charset=utf-8");
   }
+  if (req.method === "GET" && (req.url === "/" || req.url === "/index.html")) {
   if (req.method === "GET" && (req.url === "/" || req.url === "/index.html")) {
     return send(res, 200, fs.readFileSync(path.join(__dirname, "index.html")), "text/html; charset=utf-8");
   }
