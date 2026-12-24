@@ -22,7 +22,6 @@ document.body.insertAdjacentHTML("beforeend", `
   #forgot { align-self:flex-end; }
   #login .or { margin:0; }
   #login .foot { margin:auto 0 0; padding-top:24px; }
-  #logout { position:fixed; top:10px; right:10px; z-index:5; border:0; border-radius:16px; padding:8px 14px; background:#eaf2fc; color:#123f73; }
 </style>
 <form id="login">
   <h2 id="title">Welcome back</h2>
@@ -34,8 +33,7 @@ document.body.insertAdjacentHTML("beforeend", `
   <p class="or">or</p>
   <button id="google" type="button" class="btn">Continue with Google</button>
   <p class="foot"><span id="ask">Don’t have an account?</span> <button id="up" type="button" class="link">Sign up</button></p>
-</form>
-<button id="logout" hidden>Log out</button>`);
+</form>`);
 
 const $ = (id) => document.getElementById(id);
 const fail = (e) => alert("Something went wrong: " + e.code);
@@ -60,12 +58,104 @@ $("forgot").onclick = () => {
       .then(() => alert("If this email has an account, a reset link is on its way.")).catch(fail);
 };
 $("google").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(fail);
+
+// ---------- App UI: top bar, side menu, saved chats, copy ----------
+document.body.insertAdjacentHTML("afterbegin", `
+<style>
+  #top { flex:none; display:flex; align-items:center; justify-content:space-between; padding:8px 8px; border-bottom:1px solid #edf0f5; font-weight:600; color:#111b44; }
+  #top button { width:44px; height:44px; border:0; background:none; font-size:22px; color:#111b44; }
+  #shade { position:fixed; inset:0; z-index:15; background:#0006; }
+  #side { position:absolute; top:0; bottom:0; left:0; width:80%; max-width:320px; background:#fff; display:flex; flex-direction:column; padding:16px; gap:8px; }
+  #side button { border:0; background:none; font-size:15px; color:#111b44; text-align:left; padding:12px; border-radius:10px; }
+  #side #newSide { background:#0956e8; color:#fff; text-align:center; font-weight:600; }
+  #list { flex:1; overflow-y:auto; }
+  #list div { display:flex; border-radius:10px; }
+  #list div.on { background:#eef3ff; }
+  #list .name { flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  #me { border-top:1px solid #edf0f5; padding-top:12px; font-size:14px; color:#667085; overflow-wrap:anywhere; }
+  .copy { display:block; margin-top:8px; border:1px solid #d5dbe7; border-radius:8px; background:#fff; color:#667085; padding:6px 12px; font-size:13px; }
+</style>
+<div id="top"><button id="openSide" aria-label="Menu">☰</button><span>Nova AI</span><button id="newTop" aria-label="New chat">✎</button></div>
+<div id="shade" hidden><nav id="side">
+  <button id="newSide">+ New chat</button>
+  <div id="list"></div>
+  <div id="me"></div>
+  <button id="logout">Log out</button>
+</nav></div>`);
+
+const heading = $("chat").querySelector(".empty h1");
+if (heading) heading.textContent = "Ask anything";
+$("q").placeholder = "Ask anything";
+const box = $("chat"), welcome = box.innerHTML, hint = $("q").placeholder;
+let key = null, chats = [], current = null;
+const store = () => { try { localStorage.setItem(key, JSON.stringify(chats)); } catch {} };
+const busy = () => $("send").disabled;
+
+function drawList() {
+  $("list").replaceChildren(...chats.map((c) => {
+    const row = document.createElement("div"), name = document.createElement("button"), del = document.createElement("button");
+    row.className = c.id === current ? "on" : "";
+    name.className = "name"; name.textContent = c.title; name.onclick = () => show(c);
+    del.textContent = "✕"; del.setAttribute("aria-label", "Delete chat");
+    del.onclick = () => {
+      if (busy() || !confirm("Delete this chat?")) return;
+      chats = chats.filter((x) => x !== c); store();
+      if (c.id === current) show(null); else drawList();
+      $("shade").hidden = false;
+    };
+    row.append(name, del);
+    return row;
+  }));
+}
+function show(c) {
+  if (busy()) return alert("Please wait for the answer first.");
+  current = c ? c.id : null;
+  history.splice(0, history.length, ...(c ? structuredClone(c.history) : []));
+  setPending(null);
+  box.innerHTML = c ? c.html : welcome;
+  $("q").placeholder = c ? "Ask a follow-up" : hint;
+  $("shade").hidden = true;
+  drawList();
+}
+function save() {
+  const first = box.querySelector(".user-msg");
+  if (!key || busy() || !first || !history.length) return;
+  const copy = box.cloneNode(true);
+  copy.querySelectorAll(".copy").forEach((b) => b.remove());
+  copy.querySelectorAll(".user-img").forEach((d) => { d.className = "file-chip"; d.textContent = "🖼️ Photo"; });
+  const text = history.map((m) => ({ role: m.role, content: Array.isArray(m.content) ? m.content.filter((b) => b.type === "text") : m.content }));
+  current = current || Date.now();
+  const chat = { id: current, title: first.textContent.slice(0, 40), html: copy.innerHTML, history: text };
+  chats = [chat, ...chats.filter((x) => x.id !== current)].slice(0, 30);
+  store(); drawList();
+}
+function addCopy() {
+  box.querySelectorAll(".ai:not(.typing)").forEach((el) => {
+    if (el.querySelector(".copy")) return;
+    const b = document.createElement("button");
+    b.className = "copy"; b.textContent = "Copy";
+    el.append(b);
+  });
+}
+box.addEventListener("click", (e) => {
+  if (!e.target.classList.contains("copy")) return;
+  const answer = e.target.parentElement.cloneNode(true);
+  answer.querySelectorAll("small, .copy").forEach((n) => n.remove());
+  navigator.clipboard.writeText(answer.textContent).then(() => { e.target.textContent = "Copied"; });
+});
+new MutationObserver(() => { addCopy(); save(); }).observe(box, { childList: true, subtree: true, attributes: true });
+
+$("openSide").onclick = () => { drawList(); $("shade").hidden = false; };
+$("shade").onclick = (e) => { if (e.target.id === "shade") $("shade").hidden = true; };
+$("newTop").onclick = $("newSide").onclick = () => show(null);
 $("logout").onclick = () => signOut(auth).then(() => location.reload());
+
+$("up").onclick(); // Sign up screen pehle
 
 onAuthStateChanged(auth, (user) => {
   $("login").style.display = user ? "none" : "flex";
-  $("logout").hidden = !user;
+  key = user ? "nova-chats-" + user.uid : null;
+  try { chats = JSON.parse(localStorage.getItem(key)) || []; } catch { chats = []; }
+  $("me").textContent = user ? user.email : "";
+  drawList();
 });
-
-// Pehle Sign up screen dikhao
-$("up").onclick();
