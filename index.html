@@ -196,5 +196,6 @@ function placeholder() { q.placeholder = "Ask a follow-up"; }
 send.onclick = ask;
 q.addEventListener("keydown", (e) => { if (e.key === "Enter") ask(); });q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); ask(); } });
 </script>
+<script type="module" src="login.js"></script>
 </body>
 </html>
