@@ -66,3 +66,6 @@ onAuthStateChanged(auth, (user) => {
   $("login").style.display = user ? "none" : "flex";
   $("logout").hidden = !user;
 });
+
+// Pehle Sign up screen dikhao
+$("up").onclick();
