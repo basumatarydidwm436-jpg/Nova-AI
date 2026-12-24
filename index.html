@@ -65,7 +65,7 @@
     <button data-act="files">📄 Files</button>
   </div>
   <button class="round" id="plus" aria-label="Add">+</button>
-  <input <textarea id="q" rows="1" placeholder="Ask about your photo or question" autocomplete="off" enterkeyhint="send" style="resize:none;font-family:inherit;line-height:22px;padding:11px 18px"></textarea>
+  <textarea id="q" rows="1" placeholder="Ask about your photo or question" autocomplete="off" enterkeyhint="send" style="resize:none;font-family:inherit;line-height:22px;padding:11px 18px"></textarea>
   <button class="round" id="send" aria-label="Send">↑</button>
 </div>
 
@@ -194,7 +194,7 @@ add(esc(text || "📷"), "user-msg");
 }
 function placeholder() { q.placeholder = "Ask a follow-up"; }
 send.onclick = ask;
-q.addEventListener("keydown", (e) => { if (e.key === "Enter") ask(); });q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); ask(); } });
+q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); ask(); } });
 </script>
 <script type="module" src="login.js"></script>
 </body>
