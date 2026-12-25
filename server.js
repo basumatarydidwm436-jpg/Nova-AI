@@ -30,13 +30,21 @@ function isPro(code) {
   });
 }
 
-// very small in-memory rate limiter (per IP, or per Pro code), last 24 hours
-const DAY = 86400e3;
+// very small in-memory rate limiter (per IP, or per Pro code)
+// Free: once the limit is used up, it stays locked for 2 hours. Pro: last 24 hours.
+const FREE_WINDOW = 2 * 3600e3, PRO_WINDOW = 24 * 3600e3;
 const hits = new Map();
 function recent(key) {
-  const list = (hits.get(key) || []).filter((t) => Date.now() - t < DAY);
+  const pro = key.startsWith("pro:"), span = pro ? PRO_WINDOW : FREE_WINDOW;
+  let list = hits.get(key) || [];
+  const locked = !pro && list.length >= FREE_PER_DAY && Date.now() - list[list.length - 1] < span;
+  if (!locked) list = list.filter((t) => Date.now() - t < span);
   hits.set(key, list);
   return list;
+}
+function timeLeft(list) {
+  const min = Math.ceil((list[list.length - 1] + FREE_WINDOW - Date.now()) / 60e3);
+  return Math.floor(min / 60) + " hours " + (min % 60) + " minutes";
 }
 setInterval(() => { for (const k of hits.keys()) if (!recent(k).length) hits.delete(k); }, 3600e3).unref();
 
@@ -59,7 +67,7 @@ input{border:1px solid #2a355c;background:#0b1020;color:#fff}button{border:0;bac
 <ul><li>${PRO_PER_DAY} questions a day</li><li>Photo questions with step-by-step answers</li></ul>
 <button id="up">Upgrade to Pro</button><p id="pay">${escapeHtml(PAY_INFO)}</p></div>
 <div class="card"><h2>Free</h2><div class="price">&#8377;0</div>
-<ul><li>${FREE_PER_DAY} questions a day</li><li>Photo questions with step-by-step answers</li></ul></div>
+<ul><li>${FREE_PER_DAY} questions every 2 hours</li><li>Photo questions with step-by-step answers</li></ul></div>
 <div class="card">Already paid?
 <input id="code" placeholder="Enter your Pro code">
 <button id="save">Activate Pro</button><p id="msg"></p></div>
@@ -140,7 +148,7 @@ const server = http.createServer((req, res) => {
     const pro = isPro(code);
     const list = recent(pro ? "pro:" + code : ip);
     if (list.length >= (pro ? PRO_PER_DAY : FREE_PER_DAY)) {
-      return send(res, 429, { error: pro ? "Daily Pro limit reached. Please try again tomorrow." : "Free limit reached for today. Get Pro at " + req.headers.host + "/pro" });
+      return send(res, 429, { error: pro ? "Daily Pro limit reached. Please try again tomorrow." : "Free limit reached. Try again in " + timeLeft(list) + ", or get Pro at " + req.headers.host + "/pro" });
     }
     const stamp = Date.now();
     list.push(stamp);
