@@ -216,3 +216,4 @@ onAuthStateChanged(auth, (user) => {
   $("me").textContent = user ? user.email : "";
   drawList();
 });
+navigator.serviceWorker?.register("/sw.js");
