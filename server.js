@@ -146,6 +146,18 @@ const server = http.createServer((req, res) => {
   }
     if (req.method === "GET" && req.url === "/.well-known/assetlinks.json") {
     return send(res, 200, fs.readFileSync(path.join(__dirname, ".well-known", "assetlinks.json")));
+    }  if (req.method === "GET" && req.url === "/sw.js") {
+    return send(res, 200, `
+self.addEventListener("fetch", (e) => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== "GET" || u.origin !== location.origin || !["/", "/login.js", "/Main.png"].includes(u.pathname)) return;
+  e.respondWith(caches.open("nova-v1").then(async (c) => {
+    const old = await c.match(e.request);
+    const fresh = fetch(e.request).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; });
+    if (old) { e.waitUntil(fresh.catch(() => {})); return old; }
+    return fresh;
+  }));
+});`, "text/javascript");
     }
   if (req.method === "GET" && req.url === "/health") return send(res, 200, { ok: true });
 
