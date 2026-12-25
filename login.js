@@ -106,20 +106,59 @@ const store = () => { try { localStorage.setItem(key, JSON.stringify(chats)); } 
 const busy = () => $("send").disabled;
 
 function drawList() {
-  $("list").replaceChildren(...chats.map((c) => {
-    const row = document.createElement("div"), name = document.createElement("button"), del = document.createElement("button");
+  const sorted = [...chats].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+  $("list").replaceChildren(...sorted.map((c) => {
+    const row = document.createElement("div"), name = document.createElement("button"), more = document.createElement("button");
     row.className = c.id === current ? "on" : "";
-    name.className = "name"; name.textContent = c.title; name.onclick = () => show(c);
-    del.textContent = "✕"; del.setAttribute("aria-label", "Delete chat");
-    del.onclick = () => {
-      if (busy() || !confirm("Delete this chat?")) return;
-      chats = chats.filter((x) => x !== c); store();
-      if (c.id === current) show(null); else drawList();
-      $("shade").hidden = false;
-    };
-    row.append(name, del);
+    name.className = "name"; name.textContent = (c.pinned ? "📌 " : "") + c.title; name.onclick = () => show(c);
+    more.textContent = "⋯"; more.setAttribute("aria-label", "Chat options"); more.onclick = () => chatMenu(c);
+    row.append(name, more);
     return row;
   }));
+}
+
+// Pin, Rename, Delete wala menu (neeche se khulta hai)
+document.body.insertAdjacentHTML("beforeend", `
+<style>
+  #sheet { position:fixed; inset:0; z-index:16; background:#0006; display:flex; align-items:flex-end; padding:12px; }
+  #sheet[hidden] { display:none; }
+  #card { width:100%; background:#fff; color:#111b44; border-radius:20px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+  #card b { padding:8px; overflow-wrap:anywhere; }
+  #card button, #card input { height:48px; border:0; border-radius:12px; background:#f2f4f8; color:#111b44; font-size:16px; padding:0 16px; }
+  #card input { border:1px solid #d5dbe7; background:#fff; }
+  #card .red { background:#d92d20; color:#fff; }
+</style>
+<div id="sheet" hidden><div id="card"></div></div>`);
+$("sheet").onclick = (e) => { if (e.target.id === "sheet") $("sheet").hidden = true; };
+
+function card(title, buttons, input) {
+  const head = document.createElement("b");
+  head.textContent = title;
+  $("card").replaceChildren(head, ...(input ? [input] : []), ...buttons.map(([label, run, cls]) => {
+    const b = document.createElement("button");
+    b.textContent = label; b.className = cls || "";
+    b.onclick = () => { $("sheet").hidden = true; run(); };
+    return b;
+  }));
+  $("sheet").hidden = false;
+}
+function chatMenu(c) {
+  if (busy()) return alert("Please wait for the answer first.");
+  const cancel = ["Cancel", () => {}];
+  card(c.title, [
+    [c.pinned ? "Unpin" : "📌 Pin", () => { c.pinned = !c.pinned; store(); drawList(); }],
+    ["✏️ Rename", () => {
+      const input = document.createElement("input");
+      input.value = c.title; input.maxLength = 40;
+      card("Rename chat", [["Save", () => { c.title = input.value.trim() || c.title; store(); drawList(); }], cancel], input);
+    }],
+    ["🗑️ Delete", () => card("Delete this chat? It can't be undone.", [
+      ["Delete", () => {
+        chats = chats.filter((x) => x.id !== c.id); store();
+        if (c.id === current) { show(null); $("shade").hidden = false; } else drawList();
+      }, "red"], cancel]), ""],
+    cancel
+  ]);
 }
 function show(c) {
   if (busy()) return alert("Please wait for the answer first.");
@@ -139,8 +178,10 @@ function save() {
   copy.querySelectorAll(".user-img").forEach((d) => { d.className = "file-chip"; d.textContent = "🖼️ Photo"; });
   const text = history.map((m) => ({ role: m.role, content: Array.isArray(m.content) ? m.content.filter((b) => b.type === "text") : m.content }));
   current = current || Date.now();
-  const chat = { id: current, title: first.textContent.slice(0, 40), html: copy.innerHTML, history: text };
-  chats = [chat, ...chats.filter((x) => x.id !== current)].slice(0, 30);
+  const before = chats.find((x) => x.id === current);
+  const chat = { id: current, title: before?.title || first.textContent.slice(0, 40), pinned: before?.pinned || false, html: copy.innerHTML, history: text };
+  chats = [chat, ...chats.filter((x) => x.id !== current)];
+  chats = chats.filter((x, i) => x.pinned || i < 30);
   store(); drawList();
 }
 function addCopy() {
