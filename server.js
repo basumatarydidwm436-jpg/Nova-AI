@@ -41,23 +41,29 @@ function recent(key) {
 setInterval(() => { for (const k of hits.keys()) if (!recent(k).length) hits.delete(k); }, 3600e3).unref();
 
 // Adds the saved Pro code to every question sent by index.html
-const ADD_CODE = `<script>(function(){var f=window.fetch;window.fetch=function(u,o){if(u==="/api/ask"){var c="";try{c=localStorage.getItem("proCode")||""}catch(e){}o=Object.assign({},o);o.headers=Object.assign({},o.headers,{"x-pro-code":c})}return f.call(window,u,o)}})();</script>`;
+const ADD_CODE = `<script>(function(){var f=window.fetch;window.fetch=function(u,o){if(u==="/api/ask"){var c="";try{c=localStorage.getItem("proCode")||""}catch(e){}o=Object.assign({},o);o.headers=Object.assign({},o.headers,{"x-pro-code":c})}return f.call(window,u,o)};document.addEventListener("DOMContentLoaded",function(){var a=document.createElement("a");a.href="/pro";a.textContent="Upgrade";a.style.cssText="position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:56px;z-index:5;background:#ede9fe;color:#5b21b6;font:600 13px system-ui,sans-serif;padding:7px 12px;border-radius:18px;text-decoration:none";document.body.appendChild(a)})})();</script>`;
 
 const escapeHtml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
 function proPage() {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>Nova AI Pro</title>
-<style>body{font-family:system-ui,sans-serif;color:#141f38;padding:24px;max-width:420px;margin:auto}
-input,button{width:100%;box-sizing:border-box;font-size:16px;padding:14px;border-radius:24px;margin-top:12px}
-input{border:1.5px solid #c8d6ea}button{border:0;background:#123f73;color:#fff}p{white-space:pre-wrap}</style></head><body>
-<h1>Nova AI Pro</h1>
-<p>Free: ${FREE_PER_DAY} questions a day
-Pro: ${PRO_PER_DAY} questions a day for &#8377;99 a month</p>
-<p>${escapeHtml(PAY_INFO)}</p>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Upgrade - Nova AI</title>
+<style>body{font-family:system-ui,sans-serif;background:#0b1020;color:#fff;padding:20px;max-width:420px;margin:auto}
+h1{text-align:center;font-size:24px}a{color:#9db8ff}.card{border:1px solid #2a355c;border-radius:20px;padding:18px;margin-top:16px}
+.pro{border:2px solid #8b5cf6;background:#171c3a}.price{font-size:30px;font-weight:700}li{margin:8px 0}
+input,button{width:100%;box-sizing:border-box;font-size:16px;padding:14px;border-radius:26px;margin-top:12px}
+input{border:1px solid #2a355c;background:#0b1020;color:#fff}button{border:0;background:#8b5cf6;color:#fff;font-weight:600}
+#pay{display:none;white-space:pre-wrap}</style></head><body>
+<a href="/">&#8592; Back</a><h1>Upgrade your plan</h1>
+<div class="card pro"><h2>Pro</h2><div class="price">&#8377;99<small> / month</small></div>
+<ul><li>${PRO_PER_DAY} questions a day</li><li>Photo questions with step-by-step answers</li></ul>
+<button id="up">Upgrade to Pro</button><p id="pay">${escapeHtml(PAY_INFO)}</p></div>
+<div class="card"><h2>Free</h2><div class="price">&#8377;0</div>
+<ul><li>${FREE_PER_DAY} questions a day</li><li>Photo questions with step-by-step answers</li></ul></div>
+<div class="card">Already paid?
 <input id="code" placeholder="Enter your Pro code">
-<button id="save">Activate Pro</button>
-<p id="msg"></p><p><a href="/">Back to Nova AI</a></p>
+<button id="save">Activate Pro</button><p id="msg"></p></div>
+<script>document.getElementById("up").onclick = function () { document.getElementById("pay").style.display = "block"; };</script>
 <script>
 document.getElementById("save").onclick = async function () {
   var code = document.getElementById("code").value.toUpperCase().replace(/[^A-Z0-9-]/g, "");
