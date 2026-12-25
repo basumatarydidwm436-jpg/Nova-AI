@@ -209,6 +209,7 @@ $("up").onclick(); // Sign up screen pehle
 
 onAuthStateChanged(auth, (user) => {
   $("wait")?.remove();
+    document.documentElement.classList.add("ready");
   $("login").style.display = user ? "none" : "flex";
   key = user ? "nova-chats-" + user.uid : null;
   try { chats = JSON.parse(localStorage.getItem(key)) || []; } catch { chats = []; }
