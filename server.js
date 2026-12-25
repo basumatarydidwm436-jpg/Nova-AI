@@ -63,7 +63,7 @@ input{border:1px solid #2a355c;background:#0b1020;color:#fff}button{border:0;bac
 <div class="card">Already paid?
 <input id="code" placeholder="Enter your Pro code">
 <button id="save">Activate Pro</button><p id="msg"></p></div>
-<script>document.getElementById("up").onclick = function () { document.getElementById("pay").style.display = "block"; };</script>
+<script>document.getElementById("up").onclick = function () { document.getElementById("pay").style.display = "block"; location.href = "upi://pay?pa=8822350859@fam&pn=Nova%20AI&am=99&cu=INR&tn=Nova%20AI%20Pro"; };</script>
 <script>
 document.getElementById("save").onclick = async function () {
   var code = document.getElementById("code").value.toUpperCase().replace(/[^A-Z0-9-]/g, "");
