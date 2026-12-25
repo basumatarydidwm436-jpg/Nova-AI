@@ -46,6 +46,7 @@
   #cam video { width:100%; height:100%; object-fit:cover; }
   #cam .hint { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; pointer-events:none; text-shadow:0 1px 4px #000; }
   #shutter { margin:20px; width:76px; height:76px; border-radius:50%; background:#fff; border:5px solid #7ea6e0; cursor:pointer; }
+  #menu svg { width:22px; height:22px; fill:none; stroke:#111; stroke-width:1.8; vertical-align:middle; margin-right:14px; pointer-events:none; }
 </style>
 </head>
 <body>
@@ -61,9 +62,9 @@
 
 <div class="bar">
   <div id="menu">
-    <button data-act="camera">📷 Camera</button>
-    <button data-act="photos">🖼️ Photos</button>
-    <button data-act="files">📄 Files</button>
+    <button data-act="camera"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>Camera</button>
+    <button data-act="photos"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M5 18l5-5 3 3 2-2 4 4"/></svg>Photos</button>
+    <button data-act="files"><svg viewBox="0 0 24 24"><path d="M20 11l-8 8a5 5 0 01-7-7l9-9a3.3 3.3 0 015 5l-9 9a1.6 1.6 0 01-2-2l8-8"/></svg>Files</button>
   </div>
   <button class="round" id="plus" aria-label="Add">+</button>
   <textarea id="q" rows="1" placeholder="Ask about your photo or question" autocomplete="off" enterkeyhint="send" style="resize:none;font-family:inherit;line-height:22px;padding:11px 18px"></textarea>
