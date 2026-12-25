@@ -144,6 +144,9 @@ const server = http.createServer((req, res) => {
   if (req.method === "GET" && req.url === "/api/pro-check") {
     return send(res, 200, { pro: isPro(String(req.headers["x-pro-code"] || "")) });
   }
+    if (req.method === "GET" && req.url === "/.well-known/assetlinks.json") {
+    return send(res, 200, fs.readFileSync(path.join(__dirname, ".well-known", "assetlinks.json")));
+    }
   if (req.method === "GET" && req.url === "/health") return send(res, 200, { ok: true });
 
   if (req.method === "POST" && req.url === "/api/ask") {
