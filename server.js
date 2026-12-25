@@ -1,5 +1,6 @@
 // Nova AI server. No npm install needed (Node 18+).
 // Needs one environment variable: GEMINI_API_KEY (from Google AI Studio)
+// Pro plan: PRO_CODES = CODE:YYYY-MM-DD,CODE:YYYY-MM-DD   PAY_INFO = how to pay
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -8,7 +9,9 @@ const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.GEMINI_API_KEY;
 // If the first model hits its free limit or fails, the next one is tried.
 const MODELS = [process.env.GEMINI_MODEL || "gemini-3.5-flash-lite", "gemini-3.5-flash"];
-const LIMIT_PER_HOUR = Number(process.env.LIMIT_PER_HOUR || 20); // requests per person per hour
+const FREE_PER_DAY = Number(process.env.FREE_PER_DAY || 5);
+const PRO_PER_DAY = Number(process.env.PRO_PER_DAY || 100);
+const PAY_INFO = process.env.PAY_INFO || "Payment details will be added soon.";
 const MAX_BODY = 8e6; // ~8 MB (photos are shrunk in the browser first)
 
 const SYSTEM = `You are Nova AI, a friendly study helper for students.
@@ -19,15 +22,56 @@ const SYSTEM = `You are Nova AI, a friendly study helper for students.
 - Use short lines starting with '- '. Do not use markdown symbols such as ** or #.
 - If you are not sure, say so instead of guessing. Do not identify real people from their face; describe what is visible instead.`;
 
-// very small in-memory rate limiter (per IP)
-const hits = new Map();
-function allowed(ip) {
-  const now = Date.now(), hour = 3600e3;
-  const list = (hits.get(ip) || []).filter((t) => now - t < hour);
-  if (list.length >= LIMIT_PER_HOUR) { hits.set(ip, list); return false; }
-  list.push(now); hits.set(ip, list); return true;
+// A code is valid up to and including its date (India time).
+function isPro(code) {
+  return (process.env.PRO_CODES || "").split(",").some((item) => {
+    const [c, until] = item.trim().split(":");
+    return c && c.toUpperCase() === code && Date.now() <= Date.parse(until + "T23:59:59+05:30");
+  });
 }
-setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (!v.some((t) => now - t < 3600e3)) hits.delete(k); }, 600e3).unref();
+
+// very small in-memory rate limiter (per IP, or per Pro code), last 24 hours
+const DAY = 86400e3;
+const hits = new Map();
+function recent(key) {
+  const list = (hits.get(key) || []).filter((t) => Date.now() - t < DAY);
+  hits.set(key, list);
+  return list;
+}
+setInterval(() => { for (const k of hits.keys()) if (!recent(k).length) hits.delete(k); }, 3600e3).unref();
+
+// Adds the saved Pro code to every question sent by index.html
+const ADD_CODE = `<script>(function(){var f=window.fetch;window.fetch=function(u,o){if(u==="/api/ask"){var c="";try{c=localStorage.getItem("proCode")||""}catch(e){}o=Object.assign({},o);o.headers=Object.assign({},o.headers,{"x-pro-code":c})}return f.call(window,u,o)}})();</script>`;
+
+const escapeHtml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+function proPage() {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Nova AI Pro</title>
+<style>body{font-family:system-ui,sans-serif;color:#141f38;padding:24px;max-width:420px;margin:auto}
+input,button{width:100%;box-sizing:border-box;font-size:16px;padding:14px;border-radius:24px;margin-top:12px}
+input{border:1.5px solid #c8d6ea}button{border:0;background:#123f73;color:#fff}p{white-space:pre-wrap}</style></head><body>
+<h1>Nova AI Pro</h1>
+<p>Free: ${FREE_PER_DAY} questions a day
+Pro: ${PRO_PER_DAY} questions a day for &#8377;99 a month</p>
+<p>${escapeHtml(PAY_INFO)}</p>
+<input id="code" placeholder="Enter your Pro code">
+<button id="save">Activate Pro</button>
+<p id="msg"></p><p><a href="/">Back to Nova AI</a></p>
+<script>
+document.getElementById("save").onclick = async function () {
+  var code = document.getElementById("code").value.toUpperCase().replace(/[^A-Z0-9-]/g, "");
+  var msg = document.getElementById("msg");
+  try {
+    var r = await fetch("/api/pro-check", { headers: { "x-pro-code": code } });
+    var d = await r.json();
+    if (!d.pro) { msg.textContent = "This code is wrong or expired."; return; }
+    localStorage.setItem("proCode", code);
+    msg.textContent = "Pro is now active.";
+  } catch (e) { msg.textContent = "Could not activate. Please try again."; }
+};
+</script></body></html>`;
+}
 
 // index.html sends Claude-style messages; convert them to Gemini's format.
 function toGemini(messages) {
@@ -74,15 +118,27 @@ const server = http.createServer((req, res) => {
     return send(res, 200, fs.readFileSync(path.join(__dirname, "login.js")), "text/javascript; charset=utf-8");
   }
   if (req.method === "GET" && (req.url === "/" || req.url === "/index.html")) {
-    return send(res, 200, fs.readFileSync(path.join(__dirname, "index.html")), "text/html; charset=utf-8");
+    const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8").replace("<head>", () => "<head>" + ADD_CODE);
+    return send(res, 200, html, "text/html; charset=utf-8");
+  }
+  if (req.method === "GET" && req.url === "/pro") return send(res, 200, proPage(), "text/html; charset=utf-8");
+  if (req.method === "GET" && req.url === "/api/pro-check") {
+    return send(res, 200, { pro: isPro(String(req.headers["x-pro-code"] || "")) });
   }
   if (req.method === "GET" && req.url === "/health") return send(res, 200, { ok: true });
 
   if (req.method === "POST" && req.url === "/api/ask") {
     if (!API_KEY) return send(res, 500, { error: "Server has no GEMINI_API_KEY set." });
     const ip = (req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
-    if (!allowed(ip)) return send(res, 429, { error: "Limit reached for this hour. Please try again later." });
-
+    const code = String(req.headers["x-pro-code"] || "");
+    const pro = isPro(code);
+    const list = recent(pro ? "pro:" + code : ip);
+    if (list.length >= (pro ? PRO_PER_DAY : FREE_PER_DAY)) {
+      return send(res, 429, { error: pro ? "Daily Pro limit reached. Please try again tomorrow." : "Free limit reached for today. Get Pro at " + req.headers.host + "/pro" });
+    }
+    const stamp = Date.now();
+    list.push(stamp);
+    const refund = () => { const i = list.indexOf(stamp); if (i > -1) list.splice(i, 1); };
     let raw = "", tooBig = false;
     req.on("data", (c) => { raw += c; if (raw.length > MAX_BODY) { tooBig = true; req.destroy(); } });
     req.on("end", async () => {
@@ -91,15 +147,17 @@ const server = http.createServer((req, res) => {
         const { messages } = JSON.parse(raw);
         if (!Array.isArray(messages) || messages.length === 0 || messages.length > 20) return send(res, 400, { error: "Bad request." });
         const text = await askGemini(toGemini(messages));
-        if (!text) return send(res, 502, { error: "The AI is busy right now. Please try again." });
+        if (!text) { refund(); return send(res, 502, { error: "The AI is busy right now. Please try again." }); }
         send(res, 200, { text });
       } catch (e) {
         console.error(e);
+        refund();
         send(res, 500, { error: "Something went wrong. Please try again." });
       }
     });
     return;
   }
+
   send(res, 404, { error: "Not found" });
 });
 
