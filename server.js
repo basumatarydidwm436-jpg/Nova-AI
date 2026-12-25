@@ -137,7 +137,7 @@ const server = http.createServer((req, res) => {
     return send(res, 200, fs.readFileSync(path.join(__dirname, "login.js")), "text/javascript; charset=utf-8");
   }
   if (req.method === "GET" && (req.url === "/" || req.url === "/index.html")) {
-    const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8").replace("<head>", () => "<head>" + ADD_CODE);
+        const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8").replace("<head>", () => "<head><style>html:not(.ready) body{visibility:hidden}#wait{visibility:visible}</style>" + ADD_CODE);(path.join(__dirname, "index.html"), "utf8").replace("<head>", () => "<head>" + ADD_CODE);
     return send(res, 200, html, "text/html; charset=utf-8");
   }
   if (req.method === "GET" && req.url === "/pro") return send(res, 200, proPage(), "text/html; charset=utf-8");
