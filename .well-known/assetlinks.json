@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.onrender.nova_ai_83ey.twa",
+        "sha256_cert_fingerprints": ["78:3C:07:22:2F:44:2A:2A:83:25:07:5A:73:AD:92:EF:8D:31:D4:7E:2E:81:D9:88:FF:1D:78:CE:8F:02:D7:08"]
+      }
+    }]
