@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signInWithCredential, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 // Firebase web config
 const config = {
@@ -111,6 +111,26 @@ $("show").onclick = () => {
   $("show").textContent = hidden ? "Hide password" : "Show password";
 };
 $("google").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(fail);
+
+// ---------- Google One Tap: account list bina safed page ke ----------
+const gsi = document.createElement("script");
+gsi.src = "https://accounts.google.com/gsi/client";
+gsi.onload = () => {
+  google.accounts.id.initialize({
+    client_id: "447554323048-rvh6gdugsrjlqjc83qide94ipg9fgqj3.apps.googleusercontent.com",
+    callback: (r) => signInWithCredential(auth, GoogleAuthProvider.credential(r.credential)).catch(fail),
+    use_fedcm_for_prompt: true,
+    use_fedcm_for_button: true
+  });
+  const holder = document.createElement("div");
+  holder.style.cssText = "display:flex;justify-content:center;min-height:44px";
+  $("google").after(holder);
+  $("google").hidden = true;
+  $("google").style.display = "none";
+  google.accounts.id.renderButton(holder, { theme: "outline", size: "large", shape: "pill", text: "continue_with", width: Math.min(360, window.innerWidth - 40) });
+  onAuthStateChanged(auth, (user) => user ? google.accounts.id.cancel() : google.accounts.id.prompt());
+};
+document.head.appendChild(gsi);
 
 // ---------- App UI: top bar, side menu, saved chats, copy ----------
 document.body.insertAdjacentHTML("afterbegin", `
