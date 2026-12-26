@@ -3,7 +3,7 @@
 <head><link rel="manifest" href="/manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Nova AI</title>
 <style>
   html, body, #chat { overscroll-behavior-y: contain; }
@@ -52,7 +52,6 @@
 <body>
 <div id="chat">
   <div class="empty" id="empty">
-    <p class="brand">Nova AI</p>
     <h1>Snap your question</h1>
     <p>Tap + to add a photo of a question, notes or anything, then ask.</p>
   </div>
@@ -199,5 +198,11 @@ send.onclick = ask;
 q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); ask(); } });
 </script>
 <script type="module" src="login.js"></script>
+<script>
+window.visualViewport && window.visualViewport.addEventListener("resize", () => {
+  const c = document.getElementById("chat");
+  setTimeout(() => c.scrollTop = c.scrollHeight, 100);
+});
+</script>
 </body>
 </html>
