@@ -26,6 +26,17 @@ document.body.insertAdjacentHTML("beforeend", `
   #login #msg[hidden] { display:none; }
   #login .or { margin-bottom:0; font-size:13px; }
   #login .foot { margin-top:auto; margin-bottom:0; padding-top:24px; }
+  #login { background:#fff; color:#111b44; padding:20px 20px 24px; font-family:system-ui,sans-serif; }
+  #login .brand { font-size:24px; font-weight:700; color:#0956e8; }
+  #login .hero { display:flex; align-items:center; justify-content:center; min-height:180px; height:32vh; border-radius:32px; background:linear-gradient(#eef4ff, #cfe0ff); }
+  #login .hero img { width:110px; height:110px; border-radius:28px; box-shadow:0 12px 32px #0956e840; }
+  #login h2 { text-align:left; font:700 30px/1.2 system-ui,sans-serif; margin:8px auto 4px; }
+  #login input { background:#fff; border-color:#c8d6ea; color:#111b44; }
+  #login input:focus { outline-color:#0956e8; }
+  #login #google { background:#fff; border:1.5px solid #0956e8; color:#0956e8; font-weight:600; }
+  #login #in { background:#0956e8; border-color:#0956e8; color:#fff; }
+  #login p { color:#667085; }
+  #login .link { color:#0956e8; }
 </style>
 <style>
   #wait { position:fixed; inset:0; z-index:21; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:linear-gradient(#fff 60%, #dfeaff); }
@@ -42,16 +53,17 @@ document.body.insertAdjacentHTML("beforeend", `
   <i></i>
 </div>
 <form id="login" style="display:none">
+  <div class="brand">Nova AI</div>
+  <div class="hero"><img src="/Main.png" alt=""></div>
   <h2 id="title">Welcome back</h2>
-  <p>Your study helper, Nova AI</p>
   <p id="msg" role="alert" hidden></p>
-  <input id="email" type="email" placeholder="Email address" autocomplete="email" required>
+  <button id="google" type="button" class="btn">Continue with Google</button>
+  <p class="or">OR</p>
+  <input id="email" type="email" placeholder="Enter your email" autocomplete="email" required>
   <input id="pass" type="password" placeholder="Password" minlength="6" required>
   <button id="show" type="button" class="link">Show password</button>
   <button id="forgot" type="button" class="link">Forgot password?</button>
   <button id="in" class="btn">Log in</button>
-  <p class="or">or</p>
-  <button id="google" type="button" class="btn">Continue with Google</button>
   <p class="foot"><span id="ask">Don’t have an account?</span> <button id="up" type="button" class="link">Sign up</button></p>
 </form>`);
 
