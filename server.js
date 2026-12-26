@@ -56,6 +56,8 @@ setInterval(() => { for (const k of hits.keys()) if (!recent(k).length) hits.del
 // Adds the saved Pro code to every question sent by index.html
 const ADD_CODE = `<script>(function(){var f=window.fetch;window.fetch=function(u,o){if(u==="/api/ask"){var c="";try{c=localStorage.getItem("proCode")||""}catch(e){}o=Object.assign({},o);o.headers=Object.assign({},o.headers,{"x-pro-code":c})}return f.call(window,u,o)};document.addEventListener("DOMContentLoaded",function(){var a=document.createElement("a");a.href="/pro";a.textContent="Upgrade";a.style.cssText="position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:56px;z-index:5;background:#ede9fe;color:#5b21b6;font:600 13px system-ui,sans-serif;padding:7px 12px;border-radius:18px;text-decoration:none";document.body.appendChild(a)})})();</script>`;
 
+const INSTALL_CODE = `<script>(function(){var d=null,b;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();d=e});window.addEventListener("appinstalled",function(){if(b)b.remove()});document.addEventListener("DOMContentLoaded",function(){if(window.matchMedia("(display-mode: standalone)").matches)return;var ua=navigator.userAgent;b=document.createElement("button");b.textContent="Install";b.style.cssText="position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:56px;z-index:6;border:0;background:#0b57e3;color:#fff;font:600 13px system-ui,sans-serif;padding:8px 14px;border-radius:18px";b.onclick=function(){if(d){d.prompt();d=null;return}if(/Instagram|FBAN|FBAV/.test(ua)){if(/Android/.test(ua)){location.href="intent://"+location.host+"/#Intent;scheme=https;package=com.android.chrome;end"}else{alert("Open this page in Safari, then tap Share and Add to Home Screen.")}return}alert("Open your browser menu and tap Add to Home screen or Install app.")};document.body.appendChild(b)})})();</script>`;
+
 const escapeHtml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
 function proPage() {
@@ -140,7 +142,7 @@ const server = http.createServer((req, res) => {
     return send(res, 200, fs.readFileSync(path.join(__dirname, "login.js")), "text/javascript; charset=utf-8");
   }
   if (req.method === "GET" && (req.url === "/" || req.url === "/index.html")) {
-    const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8").replace("<head>", () => "<head><style>html:not(.ready){background:#0b1020}html:not(.ready) body{visibility:hidden}#wait{visibility:visible}</style>" + ADD_CODE);
+    const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8").replace("<head>", () => "<head><style>html:not(.ready){background:#0b1020}html:not(.ready) body{visibility:hidden}#wait{visibility:visible}</style>" + ADD_CODE + INSTALL_CODE);
     return send(res, 200, html, "text/html; charset=utf-8");
   }
   if (req.method === "GET" && req.url === "/pro") return send(res, 200, proPage(), "text/html; charset=utf-8");
