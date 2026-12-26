@@ -125,6 +125,9 @@ function send(res, code, body, type = "application/json") {
 }
 
 const server = http.createServer((req, res) => {
+  // Instagram, WhatsApp jaise apps link ke peeche ?... jodte hain, use hata do
+  req.url = req.url.split("?")[0];
+
   // Install ke liye manifest aur icon
   if (req.method === "GET" && req.url === "/manifest.json") {
     const icons = [{ src: "/Main.png", sizes: "1024x1024", type: "image/png" }];
@@ -137,16 +140,17 @@ const server = http.createServer((req, res) => {
     return send(res, 200, fs.readFileSync(path.join(__dirname, "login.js")), "text/javascript; charset=utf-8");
   }
   if (req.method === "GET" && (req.url === "/" || req.url === "/index.html")) {
-            const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8").replace("<head>", () => "<head><style>html:not(.ready){background:#0b1020}html:not(.ready) body{visibility:hidden}#wait{visibility:visible}</style>" + ADD_CODE);(path.join(__dirname, "index.html"), "utf8").replace("<head>", () => "<head><style>html:not(.ready) body{visibility:hidden}#wait{visibility:visible}</style>" + ADD_CODE);(path.join(__dirname, "index.html"), "utf8").replace("<head>", () => "<head>" + ADD_CODE);
+    const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf8").replace("<head>", () => "<head><style>html:not(.ready){background:#0b1020}html:not(.ready) body{visibility:hidden}#wait{visibility:visible}</style>" + ADD_CODE);
     return send(res, 200, html, "text/html; charset=utf-8");
   }
   if (req.method === "GET" && req.url === "/pro") return send(res, 200, proPage(), "text/html; charset=utf-8");
   if (req.method === "GET" && req.url === "/api/pro-check") {
     return send(res, 200, { pro: isPro(String(req.headers["x-pro-code"] || "")) });
   }
-    if (req.method === "GET" && req.url === "/.well-known/assetlinks.json") {
+  if (req.method === "GET" && req.url === "/.well-known/assetlinks.json") {
     return send(res, 200, fs.readFileSync(path.join(__dirname, ".well-known", "assetlinks.json")));
-    }  if (req.method === "GET" && req.url === "/sw.js") {
+  }
+  if (req.method === "GET" && req.url === "/sw.js") {
     return send(res, 200, `
 self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);
@@ -158,7 +162,7 @@ self.addEventListener("fetch", (e) => {
     return fresh;
   }));
 });`, "text/javascript");
-    }
+  }
   if (req.method === "GET" && req.url === "/health") return send(res, 200, { ok: true });
 
   if (req.method === "POST" && req.url === "/api/ask") {
