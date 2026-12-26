@@ -47,6 +47,8 @@
   #cam .hint { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; pointer-events:none; text-shadow:0 1px 4px #000; }
   #shutter { margin:20px; width:76px; height:76px; border-radius:50%; background:#fff; border:5px solid #7ea6e0; cursor:pointer; }
   #menu svg { width:22px; height:22px; fill:none; stroke:#111; stroke-width:1.8; vertical-align:middle; margin-right:14px; pointer-events:none; }
+  /* error message */
+  #errBox { position:fixed; left:16px; right:16px; bottom:24px; max-width:420px; margin:0 auto; z-index:9999; padding:14px 16px; border-radius:14px; background:#fef2f2; color:#991b1b; border:1px solid #fecaca; box-shadow:0 8px 24px rgba(20,31,56,.15); font-size:15px; text-align:center; }
 </style>
 </head>
 <body>
@@ -196,6 +198,38 @@ add(esc(text || "📷"), "user-msg");
 function placeholder() { q.placeholder = "Ask a follow-up"; }
 send.onclick = ask;
 q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); ask(); } });
+</script>
+<script>
+// show login errors as a clean message instead of a popup
+(function () {
+  const messages = {
+    "auth/email-already-in-use": "Is email se account pehle se hai. Please Log in karein.",
+    "auth/invalid-credential": "Email ya password galat hai.",
+    "auth/wrong-password": "Email ya password galat hai.",
+    "auth/user-not-found": "Email ya password galat hai.",
+    "auth/invalid-email": "Sahi email address daalein.",
+    "auth/weak-password": "Password kam se kam 6 characters ka rakhein.",
+    "auth/network-request-failed": "Internet connection check karein.",
+    "auth/too-many-requests": "Bahut zyada koshish hui. Thodi der baad try karein."
+  };
+  const oldAlert = window.alert.bind(window);
+  let timer;
+  window.alert = (text) => {
+    const code = String(text).match(/auth\/[a-z-]+/);
+    if (!code) return oldAlert(text);
+    let box = document.getElementById("errBox");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "errBox";
+      box.setAttribute("role", "alert");
+      document.body.appendChild(box);
+    }
+    box.textContent = messages[code[0]] || "Kuch gadbad ho gayi. Dobara try karein.";
+    box.hidden = false;
+    clearTimeout(timer);
+    timer = setTimeout(() => box.hidden = true, 4000);
+  };
+})();
 </script>
 <script type="module" src="login.js"></script>
 <script>
