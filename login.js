@@ -12,16 +12,20 @@ const auth = getAuth(initializeApp(config));
 
 document.body.insertAdjacentHTML("beforeend", `
 <style>
-  #login { position:fixed; inset:0; z-index:20; overflow-y:auto; display:flex; flex-direction:column; gap:16px; padding:15vh 32px 32px; background:linear-gradient(#fff 80%, #dfeaff); }
-  #login h2 { color:#111b44; text-align:center; font-size:30px; margin:0; }
-  #login p { color:#667085; text-align:center; margin:0 0 16px; }
-  #login input, #login .btn { flex:none; height:50px; border-radius:10px; font-size:16px; padding:0 16px; border:1px solid #d5dbe7; background:#fff; color:#111b44; }
-  #login #in { background:#0956e8; border-color:#0956e8; color:#fff; font-weight:600; box-shadow:0 8px 20px #0956e833; }
-  #login #google { border-color:#0956e8; font-weight:600; }
-  #login .link { border:0; background:none; color:#0956e8; font-size:14px; padding:0; }
-  #forgot { align-self:flex-end; }
-  #login .or { margin:0; }
-  #login .foot { margin:auto 0 0; padding-top:24px; }
+  #login { position:fixed; inset:0; z-index:20; overflow-y:auto; display:flex; flex-direction:column; gap:12px; padding:12vh 24px 24px; background:#fff; color:#0d0d0d; }
+  #login > * { flex:none; width:100%; max-width:360px; box-sizing:border-box; margin-left:auto; margin-right:auto; }
+  #login h2 { text-align:center; font-size:28px; margin-top:0; margin-bottom:0; }
+  #login p { color:#6e6e80; text-align:center; margin-top:0; margin-bottom:12px; }
+  #login input, #login .btn { height:52px; border-radius:26px; font-size:16px; padding:0 20px; border:1px solid #d9d9e3; background:#fff; color:#0d0d0d; }
+  #login input:focus { outline:2px solid #0d0d0d; border-color:transparent; }
+  #login #in { background:#0d0d0d; border-color:#0d0d0d; color:#fff; font-weight:600; }
+  #login #in:disabled { opacity:.5; }
+  #login .link { border:0; background:none; color:#0956e8; font-size:14px; padding:4px; }
+  #login #show, #login #forgot { width:auto; margin-right:max(0px, calc(50% - 180px)); align-self:flex-end; }
+  #login #msg { margin-bottom:0; padding:10px 14px; border-radius:12px; background:#fef2f2; color:#b42318; font-size:14px; }
+  #login #msg[hidden] { display:none; }
+  #login .or { margin-bottom:0; font-size:13px; }
+  #login .foot { margin-top:auto; margin-bottom:0; padding-top:24px; }
 </style>
 <style>
   #wait { position:fixed; inset:0; z-index:21; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:linear-gradient(#fff 60%, #dfeaff); }
@@ -39,9 +43,11 @@ document.body.insertAdjacentHTML("beforeend", `
 </div>
 <form id="login" style="display:none">
   <h2 id="title">Welcome back</h2>
-  <p>Sign in to continue</p>
+  <p>Your study helper, Nova AI</p>
+  <p id="msg" role="alert" hidden></p>
   <input id="email" type="email" placeholder="Email address" autocomplete="email" required>
   <input id="pass" type="password" placeholder="Password" minlength="6" required>
+  <button id="show" type="button" class="link">Show password</button>
   <button id="forgot" type="button" class="link">Forgot password?</button>
   <button id="in" class="btn">Log in</button>
   <p class="or">or</p>
@@ -50,13 +56,27 @@ document.body.insertAdjacentHTML("beforeend", `
 </form>`);
 
 const $ = (id) => document.getElementById(id);
-const fail = (e) => alert("Something went wrong: " + e.code);
+const errors = {
+  "auth/email-already-in-use": "This email already has an account. Please log in.",
+  "auth/invalid-credential": "Wrong email or password.",
+  "auth/weak-password": "Password must be at least 6 characters.",
+  "auth/invalid-email": "Please enter a valid email address.",
+  "auth/too-many-requests": "Too many tries. Please wait a little and try again.",
+  "auth/network-request-failed": "No internet connection. Please try again."
+};
+const note = (text) => { $("msg").textContent = text; $("msg").hidden = !text; };
+const fail = (e) => {
+  if (e.code === "auth/popup-closed-by-user") return;
+  if (e.code === "auth/email-already-in-use" && signingUp) $("up").onclick();
+  note(errors[e.code] || "Something went wrong. Please try again.");
+};
 let signingUp = false;
 
 $("up").onclick = () => {
   signingUp = !signingUp;
-  $("title").textContent = signingUp ? "Create account" : "Welcome back";
-  $("in").textContent = signingUp ? "Sign up" : "Log in";
+  note("");
+  $("title").textContent = signingUp ? "Create your account" : "Welcome back";
+  $("in").textContent = "Continue";
   $("ask").textContent = signingUp ? "Already have an account?" : "Don’t have an account?";
   $("up").textContent = signingUp ? "Log in" : "Sign up";
   $("forgot").hidden = signingUp;
@@ -64,12 +84,19 @@ $("up").onclick = () => {
 $("login").onsubmit = (e) => {
   e.preventDefault();
   const action = signingUp ? createUserWithEmailAndPassword : signInWithEmailAndPassword;
-  action(auth, $("email").value, $("pass").value).catch(fail);
+  note("");
+  $("in").disabled = true;
+  action(auth, $("email").value, $("pass").value).catch(fail).finally(() => { $("in").disabled = false; });
 };
 $("forgot").onclick = () => {
   if ($("email").reportValidity())
     sendPasswordResetEmail(auth, $("email").value)
       .then(() => alert("If this email has an account, a reset link is on its way.")).catch(fail);
+};
+$("show").onclick = () => {
+  const hidden = $("pass").type === "password";
+  $("pass").type = hidden ? "text" : "password";
+  $("show").textContent = hidden ? "Hide password" : "Show password";
 };
 $("google").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(fail);
 
