@@ -49,6 +49,10 @@
   #menu svg { width:22px; height:22px; fill:none; stroke:#111; stroke-width:1.8; vertical-align:middle; margin-right:14px; pointer-events:none; }
   /* error message */
   #errBox { position:fixed; left:16px; right:16px; bottom:24px; max-width:420px; margin:0 auto; z-index:9999; padding:14px 16px; border-radius:14px; background:#fef2f2; color:#991b1b; border:1px solid #fecaca; box-shadow:0 8px 24px rgba(20,31,56,.15); font-size:15px; text-align:center; }
+  .limit { background:linear-gradient(#eef4ff,#fff); border:1.5px solid #c8d6ea; border-radius:20px; padding:20px; text-align:center; flex:none; }
+  .limit b { display:block; font-size:18px; color:#111b44; margin-bottom:6px; }
+  .limit p { margin:0 0 14px; color:var(--muted); font-size:14px; }
+  .limit a { display:block; background:#0956e8; color:#fff; text-decoration:none; font-weight:600; border-radius:26px; padding:14px; }
 </style>
 </head>
 <body>
@@ -191,7 +195,12 @@ add(esc(text || "📷"), "user-msg");
     for (let i = 0; i < history.length - 2; i++) if (Array.isArray(history[i].content)) history[i].content = history[i].content.filter(b => b.type === "text");
     placeholder();
   } catch (e) {
-    history.pop(); wait.className = "ai"; wait.textContent = "Error: " + e.message;
+    history.pop();
+    const limit = e.message.match(/^Free limit reached\. Try again in (.+?), or get Pro/);
+    if (limit) {
+      wait.className = "limit";
+      wait.innerHTML = `<b>Free limit khatam ho gayi</b><p>${esc(limit[1])} baad phir free sawaal pooch sakte ho. Zyada sawaalon ke liye Pro lein.</p><a href="/pro">Upgrade to Pro</a>`;
+    } else { wait.className = "ai"; wait.textContent = "Error: " + e.message; }
   }
   send.disabled = false; chat.scrollTop = chat.scrollHeight;
 }
