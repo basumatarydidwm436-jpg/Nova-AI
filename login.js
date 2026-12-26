@@ -42,6 +42,8 @@ document.body.insertAdjacentHTML("beforeend", `
   #login #next { position:absolute; right:6px; top:6px; width:40px; height:40px; border:0; border-radius:50%; background:#0956e8; color:#fff; font-size:20px; }
   #login.step2 #next { display:none; }
   #login:not(.step2) #pass, #login:not(.step2) #show, #login:not(.step2) #forgot, #login:not(.step2) #in { display:none !important; }
+  #login { user-select:none; -webkit-user-select:none; }
+  #login input { user-select:text; -webkit-user-select:text; }
 </style>
 <style>
   #wait { position:fixed; inset:0; z-index:21; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:linear-gradient(#fff 60%, #dfeaff); }
@@ -139,11 +141,14 @@ gsi.onload = () => {
     use_fedcm_for_button: true
   });
   const holder = document.createElement("div");
-  holder.style.cssText = "display:flex;justify-content:center;min-height:44px";
+  holder.style.cssText = "display:flex;justify-content:center;align-items:center;min-height:52px;margin-top:20px";
+  const inner = document.createElement("div");
+  inner.style.transform = "scale(1.3)";
+  holder.appendChild(inner);
   $("google").after(holder);
   $("google").hidden = true;
   $("google").style.display = "none";
-  google.accounts.id.renderButton(holder, { theme: "outline", size: "medium", shape: "pill", text: "continue_with", width: Math.min(360, window.innerWidth - 40) });
+  google.accounts.id.renderButton(inner, { theme: "outline", size: "medium", shape: "pill", text: "continue_with", width: Math.round(Math.min(360, window.innerWidth - 40) / 1.3) });
   onAuthStateChanged(auth, (user) => user ? google.accounts.id.cancel() : google.accounts.id.prompt());
 };
 document.head.appendChild(gsi);
