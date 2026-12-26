@@ -199,7 +199,7 @@ add(esc(text || "📷"), "user-msg");
     const limit = e.message.match(/^Free limit reached\. Try again in (.+?), or get Pro/);
     if (limit) {
       wait.className = "limit";
-      wait.innerHTML = `<b>Free limit khatam ho gayi</b><p>${esc(limit[1])} baad phir free sawaal pooch sakte ho. Zyada sawaalon ke liye Pro lein.</p><a href="/pro">Upgrade to Pro</a>`;
+      wait.innerHTML = `<b>Free limit reached</b><p>You can ask free questions again in ${esc(limit[1].replace(/^1 hours/, "1 hour"))}. Upgrade to Pro to ask more.</p><a href="/pro">Upgrade to Pro</a>`;
     } else { wait.className = "ai"; wait.textContent = "Error: " + e.message; }
   }
   send.disabled = false; chat.scrollTop = chat.scrollHeight;
