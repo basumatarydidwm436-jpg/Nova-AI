@@ -37,6 +37,11 @@ document.body.insertAdjacentHTML("beforeend", `
   #login #in { background:#0956e8; border-color:#0956e8; color:#fff; }
   #login p { color:#667085; }
   #login .link { color:#0956e8; }
+  #login .mail { position:relative; }
+  #login .mail input { width:100%; box-sizing:border-box; padding-right:60px; }
+  #login #next { position:absolute; right:6px; top:6px; width:40px; height:40px; border:0; border-radius:50%; background:#0956e8; color:#fff; font-size:20px; }
+  #login.step2 #next { display:none; }
+  #login:not(.step2) #pass, #login:not(.step2) #show, #login:not(.step2) #forgot, #login:not(.step2) #in { display:none !important; }
 </style>
 <style>
   #wait { position:fixed; inset:0; z-index:21; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; background:linear-gradient(#fff 60%, #dfeaff); }
@@ -59,7 +64,7 @@ document.body.insertAdjacentHTML("beforeend", `
   <p id="msg" role="alert" hidden></p>
   <button id="google" type="button" class="btn">Continue with Google</button>
   <p class="or">OR</p>
-  <input id="email" type="email" placeholder="Enter your email" autocomplete="email" required>
+  <div class="mail"><input id="email" type="email" placeholder="Enter your email" autocomplete="email" required><button id="next" type="button" aria-label="Next">→</button></div>
   <input id="pass" type="password" placeholder="Password" minlength="6" required>
   <button id="show" type="button" class="link">Show password</button>
   <button id="forgot" type="button" class="link">Forgot password?</button>
@@ -112,6 +117,17 @@ $("show").onclick = () => {
 };
 $("google").onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(fail);
 
+// pehle sirf email, phir password
+const nextStep = () => {
+  if (!$("email").reportValidity()) return;
+  $("login").classList.add("step2");
+  $("pass").focus();
+};
+$("next").onclick = nextStep;
+$("email").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !$("login").classList.contains("step2")) { e.preventDefault(); nextStep(); }
+});
+
 // ---------- Google One Tap: account list bina safed page ke ----------
 const gsi = document.createElement("script");
 gsi.src = "https://accounts.google.com/gsi/client";
@@ -127,7 +143,7 @@ gsi.onload = () => {
   $("google").after(holder);
   $("google").hidden = true;
   $("google").style.display = "none";
-  google.accounts.id.renderButton(holder, { theme: "outline", size: "large", shape: "pill", text: "continue_with", width: Math.min(360, window.innerWidth - 40) });
+  google.accounts.id.renderButton(holder, { theme: "outline", size: "medium", shape: "pill", text: "continue_with", width: Math.min(360, window.innerWidth - 40) });
   onAuthStateChanged(auth, (user) => user ? google.accounts.id.cancel() : google.accounts.id.prompt());
 };
 document.head.appendChild(gsi);
